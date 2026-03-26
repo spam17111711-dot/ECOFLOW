@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AMA EcoFlow — Operations Center</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#1a1a1a;overflow:hidden;color:#222}
+
+/* ── SHELL ── */
+.shell{display:flex;flex-direction:column;height:100vh;background:#f5f2ed}
+
+/* ── TOP BAR ── */
+.topbar{
+  flex-shrink:0;height:54px;
+  background:#fff;border-bottom:1px solid #e4e2de;
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  box-shadow:0 1px 4px rgba(0,0,0,.06)
+}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:#1a5c3a}
+.brand-name{font-size:14px;font-weight:700;color:#1a5c3a;letter-spacing:-.02em}
+.brand-sub{font-size:10px;color:#aaa;margin-left:2px}
+.divider{width:1px;height:24px;background:#e4e2de;flex-shrink:0}
+.filter-group{display:flex;gap:6px}
+.fbtn{
+  padding:5px 12px;border:1px solid #e0deda;border-radius:20px;
+  font-size:11px;font-weight:600;background:#f7f5f2;color:#666;
+  cursor:pointer;font-family:inherit;transition:all .15s
+}
+.fbtn:hover{border-color:#1a5c3a;color:#1a5c3a}
+.fbtn.on{background:#1a5c3a;color:#fff;border-color:#1a5c3a}
+.flex1{flex:1}
+.kpis{display:flex;gap:8px;align-items:center}
+.kpi{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.kpi-g{background:#eaf3de;color:#2d6011}
+.kpi-r{background:#fdecec;color:#b03030}
+.kpi-b{background:#e8f1fb;color:#1a5090}
+.kpi-dot{width:6px;height:6px;border-radius:50%}
+#clk{font-size:11px;color:#aaa;min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ── MAIN AREA ── */
+.main{flex:1;display:flex;min-height:0}
+
+/* ── BIN FIELD ── */
+.bin-field{
+  flex:1;position:relative;overflow:hidden;
+  background:linear-gradient(145deg,#f0ece4 0%,#ebe6dc 100%)
+}
+#binSvg{width:100%;height:100%;display:block}
+
+/* zone labels */
+.zone-label{
+  position:absolute;font-size:11px;font-weight:700;
+  color:rgba(80,65,45,.35);letter-spacing:.04em;
+  text-transform:uppercase;pointer-events:none
+}
+
+/* floating controls */
+.float-top-left{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:7px;z-index:10}
+.float-top-right{position:absolute;top:14px;right:14px;z-index:10}
+.action-btn{
+  padding:7px 14px;border:1px solid #e0deda;border-radius:9px;
+  font-size:11px;font-weight:700;background:rgba(255,255,255,.97);
+  color:#444;cursor:pointer;font-family:inherit;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap;
+  transition:all .15s
+}
+.action-btn:hover{border-color:#1a5c3a;color:#1a5c3a}
+.action-btn.on{background:#1a5c3a;color:#fff;border-color:#1a5c3a}
+
+/* legend */
+.legend{
+  background:rgba(255,255,255,.97);border:1px solid #e0deda;
+  border-radius:11px;padding:11px 14px;
+  box-shadow:0 2px 8px rgba(0,0,0,.07)
+}
+.leg-row{display:flex;align-items:center;gap:8px;font-size:11px;color:#555;margin-bottom:5px}
+.leg-row:last-child{margin-bottom:0}
+.leg-dot{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(0,0,0,.1);flex-shrink:0}
+.leg-line{width:20px;height:3px;border-radius:2px;flex-shrink:0}
+.leg-sep{border-top:1px solid #eee;margin:6px 0}
+
+/* tooltip */
+#tooltip{
+  position:absolute;background:#fff;border:1px solid #e0deda;
+  border-radius:12px;padding:10px 13px;font-size:11px;
+  z-index:50;display:none;min-width:165px;
+  box-shadow:0 4px 16px rgba(0,0,0,.1);pointer-events:none
+}
+.tip-title{font-weight:700;color:#1a5c3a;margin-bottom:7px;font-size:12px}
+.tip-row{display:flex;justify-content:space-between;gap:14px;color:#888;margin-top:3px}
+.tip-val{font-weight:600;color:#222}
+.tip-fill-bar{height:5px;background:#eee;border-radius:3px;margin:7px 0 3px;overflow:hidden}
+.tip-fill-inner{height:100%;border-radius:3px;transition:width .3s}
+
+/* ── SIDE PANEL ── */
+.side{
+  width:300px;flex-shrink:0;display:flex;flex-direction:column;
+  border-left:1px solid #e4e2de;background:#fff;
+  overflow:hidden
+}
+.side-tabs{display:flex;border-bottom:1px solid #eee}
+.stab{
+  flex:1;padding:9px 6px;font-size:11px;font-weight:700;text-align:center;
+  cursor:pointer;color:#aaa;border:none;border-bottom:2.5px solid transparent;
+  background:none;font-family:inherit;letter-spacing:.01em
+}
+.stab.on{color:#1a5c3a;border-bottom-color:#1a5c3a}
+.side-body{flex:1;overflow-y:auto;padding:10px 14px}
+.side-body::-webkit-scrollbar{width:3px}
+.side-body::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px}
+
+/* route steps */
+.step{
+  display:flex;align-items:center;gap:9px;
+  padding:7px 6px;border-bottom:1px solid #f3f1ee;
+  cursor:pointer;border-radius:7px;transition:background .1s
+}
+.step:last-child{border-bottom:none}
+.step:hover{background:#f7f5f2}
+.step-num{
+  width:22px;height:22px;border-radius:50%;
+  font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0
+}
+.step-info{flex:1;min-width:0}
+.step-name{font-size:12px;color:#222;font-weight:600}
+.step-meta{font-size:10px;color:#999;margin-top:1px}
+.step-pct{font-size:13px;font-weight:700;min-width:34px;text-align:right}
+.step-bar{height:3px;border-radius:2px;margin-top:4px}
+
+/* stats grid */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-card{background:#f7f5f2;border-radius:10px;padding:11px 12px}
+.stat-lbl{font-size:10px;color:#999;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.stat-val{font-size:22px;font-weight:700;color:#222;line-height:1}
+.stat-delta{font-size:10px;margin-top:3px}
+
+/* alerts section */
+.alerts-list{display:flex;flex-direction:column;gap:7px}
+.alert{padding:9px 11px;border-radius:9px;font-size:11px;display:flex;gap:8px;align-items:flex-start}
+.alert-red{background:#fdecec;color:#8b2020}
+.alert-amber{background:#fef3e2;color:#7a4800}
+.alert-green{background:#eaf3de;color:#2a5c0e}
+.alert-dot{width:7px;height:7px;border-radius:50%;margin-top:2px;flex-shrink:0}
+.section-head{font-size:10px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 7px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ══ TOP BAR ═══════════════════════════════════════════════════════════════ -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <span class="brand-name">AMA EcoFlow</span>
+    <span class="brand-sub">Operations Center — Roma Capitale</span>
+  </div>
+  <div class="divider"></div>
+  <div class="filter-group">
+    <button class="fbtn on" onclick="setFilter('all',this)">All bins</button>
+    <button class="fbtn" onclick="setFilter('critical',this)">Critical (&gt;75%)</button>
+    <button class="fbtn" onclick="setFilter('route',this)">On route</button>
+  </div>
+  <div class="flex1"></div>
+  <div class="kpis">
+    <div class="kpi kpi-g"><div class="kpi-dot" style="background:#3b6d11"></div>47.3% recycling rate</div>
+    <div class="kpi kpi-r" id="kpi-crit"><div class="kpi-dot" style="background:#c0392b"></div>0 critical bins</div>
+    <div class="kpi kpi-b"><div class="kpi-dot" style="background:#2e6fb5"></div>8,412 sensors online</div>
+    <span id="clk"></span>
+  </div>
+</div>
+
+<!-- ══ MAIN ═══════════════════════════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- BIN FIELD -->
+  <div class="bin-field" id="field">
+    <svg id="binSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <!-- Zone labels -->
+    <div class="zone-label" style="top:8%;left:15%">Parioli</div>
+    <div class="zone-label" style="top:8%;left:42%">Flaminio</div>
+    <div class="zone-label" style="top:8%;left:68%">Nomentano</div>
+    <div class="zone-label" style="top:35%;left:8%">Trastevere</div>
+    <div class="zone-label" style="top:35%;left:38%">Centro Storico</div>
+    <div class="zone-label" style="top:35%;left:68%">Esquilino</div>
+    <div class="zone-label" style="top:62%;left:18%">Ostiense</div>
+    <div class="zone-label" style="top:62%;left:45%">Testaccio</div>
+    <div class="zone-label" style="top:62%;left:72%">Pigneto</div>
+
+    <!-- Floating controls -->
+    <div class="float-top-left">
+      <button class="action-btn on" id="routeBtn" onclick="toggleRoute()">Route ON</button>
+      <button class="action-btn" id="vBtn" onclick="toggleVehicle()">🚛 Vehicle</button>
+    </div>
+
+    <!-- Legend -->
+    <div class="float-top-right">
+      <div class="legend">
+        <div class="leg-row"><div class="leg-dot" style="background:#639922"></div>0–40% full</div>
+        <div class="leg-row"><div class="leg-dot" style="background:#ef9f27"></div>40–75% full</div>
+        <div class="leg-row"><div class="leg-dot" style="background:#e24b4a"></div>75–90% full</div>
+        <div class="leg-row"><div class="leg-dot" style="background:#a32d2d"></div>&gt;90% critical</div>
+        <div class="leg-sep"></div>
+        <div class="leg-row"><div class="leg-line" style="background:#1a5c3a"></div>Optimal route</div>
+        <div class="leg-row"><div class="leg-line" style="background:#1a5c3a;border-radius:50%;width:11px;height:11px"></div>Vehicle position</div>
+      </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div id="tooltip">
+      <div class="tip-title" id="tip-title">—</div>
+      <div class="tip-fill-bar"><div class="tip-fill-inner" id="tip-bar"></div></div>
+      <div class="tip-row"><span>Fill level</span><span class="tip-val" id="tip-fill">—</span></div>
+      <div class="tip-row"><span>Category</span><span class="tip-val" id="tip-cat">—</span></div>
+      <div class="tip-row"><span>Last NFC scan</span><span class="tip-val" id="tip-time">—</span></div>
+      <div class="tip-row"><span>NFC bags today</span><span class="tip-val" id="tip-bags">—</span></div>
+      <div class="tip-row"><span>On today's route</span><span class="tip-val" id="tip-route">—</span></div>
+    </div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="side">
+    <div class="side-tabs">
+      <button class="stab on" onclick="showPanel('route')" id="ptab-route">Optimal Route</button>
+      <button class="stab" onclick="showPanel('stats')" id="ptab-stats">Stats</button>
+      <button class="stab" onclick="showPanel('alerts')" id="ptab-alerts">Alerts</button>
+    </div>
+
+    <!-- Route panel -->
+    <div class="side-body" id="panel-route"></div>
+
+    <!-- Stats panel -->
+    <div class="side-body" id="panel-stats" style="display:none">
+      <div class="section-head">City performance</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-lbl">Recycling rate</div>
+          <div class="stat-val" style="color:#1a5c3a">47.3%</div>
+          <div class="stat-delta" style="color:#3b6d11">↑ +2.5 pp vs baseline</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Critical bins</div>
+          <div class="stat-val" id="stat-crit" style="color:#c0392b">0</div>
+          <div class="stat-delta" style="color:#999">Require immediate dispatch</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Route savings</div>
+          <div class="stat-val">−31%</div>
+          <div class="stat-delta" style="color:#3b6d11">vs fixed schedule</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Bins online</div>
+          <div class="stat-val">8,412</div>
+          <div class="stat-delta" style="color:#999">94.2% of network</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Landfill savings</div>
+          <div class="stat-val" style="color:#1a5c3a">€1.2M</div>
+          <div class="stat-delta" style="color:#3b6d11">YTD vs target</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">NFC bags today</div>
+          <div class="stat-val" id="stat-bags">—</div>
+          <div class="stat-delta" style="color:#999">registered disposals</div>
+        </div>
+      </div>
+      <div class="section-head" style="margin-top:16px">Performance contract</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-lbl">Perf. bonus earned</div>
+          <div class="stat-val" style="color:#1a5c3a">€4.3M</div>
+          <div class="stat-delta" style="color:#999">Variable contract portion</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">TARI credits issued</div>
+          <div class="stat-val">€2.1M</div>
+          <div class="stat-delta" style="color:#3b6d11">312,441 households</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Carbon credits</div>
+          <div class="stat-val">842</div>
+          <div class="stat-delta" style="color:#999">tCO₂ · Pending VCS</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Next review</div>
+          <div class="stat-val" style="font-size:16px">Q2 2026</div>
+          <div class="stat-delta" style="color:#999">Roma Capitale</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts panel -->
+    <div class="side-body" id="panel-alerts" style="display:none">
+      <div class="section-head">Active alerts</div>
+      <div class="alerts-list">
+        <div class="alert alert-red"><div class="alert-dot" style="background:#c0392b"></div><span><strong>Overflow</strong> — Via Tiburtina 312, Municipio IV. Bin at 100% since 08:42. Dispatch required.</span></div>
+        <div class="alert alert-amber"><div class="alert-dot" style="background:#e67e22"></div><span><strong>Contamination</strong> — Plastic bin, Via Nomentana 88. Contamination score 34%. Flag for review.</span></div>
+        <div class="alert alert-amber"><div class="alert-dot" style="background:#e67e22"></div><span><strong>Sensor offline</strong> — Bin #4471, Pigneto. Last ping 6h ago. Maintenance queued.</span></div>
+        <div class="alert alert-amber"><div class="alert-dot" style="background:#e67e22"></div><span><strong>High fill rate</strong> — Municipio VII cluster, 8 bins above 80%. Route adjustment suggested.</span></div>
+      </div>
+      <div class="section-head" style="margin-top:14px">Resolved today</div>
+      <div class="alerts-list">
+        <div class="alert alert-green"><div class="alert-dot" style="background:#3b6d11"></div><span><strong>Target achieved</strong> — Municipio II reached 58.1% sorting rate this week.</span></div>
+        <div class="alert alert-green"><div class="alert-dot" style="background:#3b6d11"></div><span><strong>Route optimised</strong> — 47 fewer vehicle dispatches vs yesterday. Saving est. €340.</span></div>
+        <div class="alert alert-green"><div class="alert-dot" style="background:#3b6d11"></div><span><strong>Sensor restored</strong> — Bin #3892 Via Aurelia back online after maintenance.</span></div>
+      </div>
+    </div>
+
+  </div><!-- /side -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════════════════════
+function seeded(s){ return ()=>{ s=Math.sin(s)*73856; return s-Math.floor(s); }; }
+const rnd = seeded(17);
+const CATS = ['Organic','Plastic','Paper','Glass','Mixed'];
+const AREAS = ['Parioli','Flaminio','Nomentano','Trastevere','Centro','Esquilino','Ostiense','Testaccio','Pigneto'];
+
+// Bin positions as fraction 0–1 of the field area (px, py)
+const POS = [
+  // top row — Parioli / Flaminio / Nomentano
+  [.09,.14],[.18,.10],[.27,.16],[.38,.10],[.48,.14],[.58,.09],[.68,.15],[.78,.10],[.89,.14],
+  // upper-mid row
+  [.06,.27],[.16,.24],[.25,.30],[.36,.24],[.46,.28],[.57,.22],[.67,.28],[.77,.23],[.88,.27],
+  // mid row — Centro / Esquilino
+  [.10,.42],[.21,.38],[.32,.43],[.44,.38],[.54,.43],[.65,.38],[.75,.43],[.86,.38],
+  // lower-mid row
+  [.08,.57],[.19,.53],[.30,.58],[.42,.53],[.53,.58],[.63,.53],[.74,.58],[.84,.53],[.93,.57],
+  // bottom row — Ostiense / Testaccio / Pigneto
+  [.11,.72],[.22,.68],[.34,.73],[.46,.68],[.57,.73],[.68,.68],[.79,.73],[.90,.68],
+];
+
+const bins = POS.map((p,i) => ({
+  id:   1000 + i,
+  px:   p[0], py: p[1],
+  fill: Math.floor(rnd() * 100),
+  cat:  CATS[i % 5],
+  area: AREAS[Math.floor(i / 5) % AREAS.length],
+  time: `${String(Math.floor(rnd()*4+7)).padStart(2,'0')}:${String(Math.floor(rnd()*60)).padStart(2,'0')}`,
+  bags: Math.floor(rnd() * 22 + 2),
+  onRoute: false,
+}));
+
+// Nearest-neighbour route — top 12 fullest bins
+const top12  = [...bins].sort((a,b) => b.fill - a.fill).slice(0, 12);
+const route  = [top12[0]];
+const pool   = top12.slice(1);
+while (pool.length) {
+  const last = route[route.length - 1];
+  let bi = 0, bd = Infinity;
+  pool.forEach((b,i) => {
+    const d = (b.px-last.px)**2 + (b.py-last.py)**2;
+    if (d < bd) { bd = d; bi = i; }
+  });
+  route.push(pool.splice(bi, 1)[0]);
+}
+route.forEach(b => b.onRoute = true);
+
+// ════════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════════════════════
+const field = document.getElementById('field');
+const svg   = document.getElementById('binSvg');
+const NS    = 'http://www.w3.org/2000/svg';
+
+function svgEl(tag, attrs) {
+  const el = document.createElementNS(NS, tag);
+  Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
+  return el;
+}
+function fillColor(f) {
+  return f < 40 ? '#639922' : f < 75 ? '#ef9f27' : f < 90 ? '#e24b4a' : '#a32d2d';
+}
+function bx(b) { return b.px * field.offsetWidth; }
+function by(b) { return b.py * field.offsetHeight; }
+
+// ════════════════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════════════════
+let filterMode  = 'all';
+let showRoute   = true;
+let showVehicle = false;
+let vPos        = 0;
+let vTimer      = null;
+
+// ════════════════════════════════════════════════════════════════════════════
+// RENDER SVG
+// ════════════════════════════════════════════════════════════════════════════
+function render() {
+  const W = field.offsetWidth;
+  const H = field.offsetHeight;
+  if (!W || !H) return;
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+
+  // ══════════════════════════════════════════════════════════════════════
+
+  // ══════════════════════════════════════════════════════════════════════
+  // REALISTIC GPS MAP  —  Carto Light / OSM palette
+  // ══════════════════════════════════════════════════════════════════════
+  // All coordinates are fractions of W/H so the map scales to any window.
+
+  const $ = (x,y) => [+(x*W).toFixed(1), +(y*H).toFixed(1)];  // [px,py]
+  const X = x => +(x*W).toFixed(1);
+  const Y = y => +(y*H).toFixed(1);
+
+  // ── colour palette (Google Maps Light / Carto Positron) ────────────────
+  const LAND      = '#f5f0e8';
+  const BLOCK_A   = '#ece6d8';   // buildings - warm beige
+  const BLOCK_B   = '#e8e1d0';
+  const BLOCK_C   = '#f0ead8';
+  const PARK_F    = '#c8dba2';   // park fill
+  const PARK_S    = '#aac882';   // park stroke
+  const WATER_F   = '#a0c4d8';   // river fill
+  const WATER_S   = '#80aac0';   // river stroke
+  const RD_MOTOR_C = '#e0b84a';  // motorway casing (gold)
+  const RD_MOTOR_F = '#fff8e0';  // motorway fill (cream)
+  const RD_PRIM_C  = '#c8c0b0';  // primary casing (grey-tan)
+  const RD_PRIM_F  = '#ffffff';  // primary fill
+  const RD_SEC_C   = '#d4cec4';  // secondary casing
+  const RD_SEC_F   = '#ffffff';  // secondary fill
+  const RD_LOC     = 'rgba(255,255,255,.90)';  // local
+  const RD_TINY    = 'rgba(255,255,255,.55)';  // capillary
+  const LBL_DIST   = 'rgba(90,78,55,.28)';
+  const LBL_RD     = '#8a7858';
+  const POI_C      = '#e07030';
+
+  // shorthand SVG element adder
+  function A(tag,attrs){ const e=svgEl(tag,attrs); svg.appendChild(e); return e; }
+
+  // draw a filled+stroked path
+  function P(d,fill,stroke,sw,round){
+    const e=A('path',{d,fill:fill||'none'});
+    if(stroke){e.setAttribute('stroke',stroke);e.setAttribute('stroke-width',sw||1);}
+    if(round){e.setAttribute('stroke-linecap','round');e.setAttribute('stroke-linejoin','round');}
+    return e;
+  }
+
+  // draw a road with casing then fill (two passes = realistic kerb look)
+  function Road(d,casing,fill,cw,fw){
+    P(d,'none',casing,cw,true);
+    P(d,'none',fill,fw,true);
+  }
+
+  // draw a straight line road
+  function RL(x1,y1,x2,y2,casing,fill,cw,fw){
+    A('line',{x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),stroke:casing,'stroke-width':cw,'stroke-linecap':'round'});
+    A('line',{x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),stroke:fill,'stroke-width':fw,'stroke-linecap':'round'});
+  }
+
+  // thin local street (single stroke)
+  function RS(x1,y1,x2,y2,col,sw){
+    A('line',{x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),stroke:col,'stroke-width':sw,'stroke-linecap':'round'});
+  }
+
+  // road label with white halo
+  function RLabel(txt,x,y,size,rot){
+    const tx=X(x),ty=Y(y);
+    const halo=A('text',{'text-anchor':'middle','dominant-baseline':'middle',
+      'font-size':size,'font-weight':'600','font-family':'-apple-system,sans-serif',
+      fill:'none',stroke:'rgba(255,255,255,.95)','stroke-width':'3','stroke-linejoin':'round','paint-order':'stroke'});
+    halo.setAttribute('x',tx);halo.setAttribute('y',ty);
+    if(rot)halo.setAttribute('transform',`rotate(${rot},${tx},${ty})`);
+    halo.textContent=txt;
+    const txt2=A('text',{'text-anchor':'middle','dominant-baseline':'middle',
+      'font-size':size,'font-weight':'600','font-family':'-apple-system,sans-serif',fill:LBL_RD});
+    txt2.setAttribute('x',tx);txt2.setAttribute('y',ty);
+    if(rot)txt2.setAttribute('transform',`rotate(${rot},${tx},${ty})`);
+    txt2.textContent=txt;
+  }
+
+  // district label
+  function DLabel(txt,x,y,size){
+    const el=A('text',{'text-anchor':'middle','dominant-baseline':'middle',
+      'font-size':size,'font-weight':'700','letter-spacing':'1.5',
+      'font-family':'-apple-system,sans-serif',fill:LBL_DIST});
+    el.setAttribute('x',X(x));el.setAttribute('y',Y(y));el.textContent=txt;
+  }
+
+  // ── 1. LAND BASE ──────────────────────────────────────────────────────
+  A('rect',{width:W,height:H,fill:LAND});
+
+  // ── 2. CITY BLOCKS ────────────────────────────────────────────────────
+  // Organic irregular polygons — slight offsets break the grid feel.
+  // Each polygon is defined in normalised coords. Columns at ~x=.13,.26,.39,.52,.64,.77,.90
+  // Rows at ~y=.20,.39,.58,.77
+  function block(pts,col){
+    const d='M '+pts.map(([x,y])=>`${X(x)},${Y(y)}`).join(' L ')+' Z';
+    P(d,col);
+  }
+  const BA=BLOCK_A, BB=BLOCK_B, BC=BLOCK_C;
+  // Row 0
+  block([[.00,.00],[.12,.00],[.12,.19],[.00,.20]],BB);
+  block([[.13,.00],[.25,.00],[.24,.18],[.13,.20]],BA);
+  block([[.26,.00],[.38,.00],[.37,.17],[.26,.19]],BC);
+  block([[.39,.00],[.51,.00],[.51,.19],[.39,.21]],BB);
+  block([[.52,.00],[.63,.00],[.63,.18],[.52,.17]],BA);
+  block([[.64,.00],[.76,.00],[.76,.20],[.64,.19]],BC);
+  block([[.77,.00],[.89,.00],[.88,.18],[.77,.19]],BB);
+  block([[.90,.00],[1.0,.00],[1.0,.21],[.89,.19]],BA);
+  // Row 1
+  block([[.00,.21],[.12,.20],[.12,.38],[.00,.39]],BC);
+  block([[.13,.20],[.25,.18],[.25,.37],[.13,.39]],BB);
+  block([[.26,.19],[.38,.17],[.38,.36],[.26,.38]],BA);
+  block([[.39,.21],[.51,.19],[.51,.38],[.39,.40]],BC);
+  block([[.52,.17],[.63,.18],[.63,.36],[.52,.38]],BB);
+  block([[.64,.19],[.76,.20],[.76,.37],[.64,.38]],BA);
+  block([[.77,.19],[.89,.18],[.89,.38],[.77,.37]],BC);
+  block([[.90,.19],[1.0,.21],[1.0,.40],[.89,.38]],BB);
+  // Row 2
+  block([[.00,.40],[.12,.39],[.12,.57],[.00,.58]],BA);
+  block([[.13,.39],[.25,.37],[.25,.56],[.13,.58]],BC);
+  block([[.26,.38],[.38,.36],[.38,.55],[.26,.57]],BB);
+  block([[.39,.40],[.51,.38],[.51,.57],[.39,.58]],BA);
+  block([[.52,.38],[.63,.36],[.63,.56],[.52,.57]],BC);
+  block([[.64,.38],[.76,.37],[.76,.56],[.64,.57]],BB);
+  block([[.77,.37],[.89,.38],[.89,.57],[.77,.56]],BA);
+  block([[.90,.38],[1.0,.40],[1.0,.58],[.89,.57]],BC);
+  // Row 3
+  block([[.00,.59],[.12,.58],[.12,.76],[.00,.77]],BC);
+  block([[.13,.58],[.25,.56],[.25,.75],[.13,.77]],BA);
+  block([[.26,.57],[.38,.55],[.38,.74],[.26,.76]],BB);
+  block([[.39,.58],[.51,.57],[.51,.75],[.39,.77]],BC);
+  block([[.52,.57],[.63,.56],[.63,.75],[.52,.76]],BA);
+  block([[.64,.57],[.76,.56],[.76,.75],[.64,.77]],BB);
+  block([[.77,.56],[.89,.57],[.89,.76],[.77,.75]],BC);
+  block([[.90,.57],[1.0,.58],[1.0,.77],[.89,.76]],BA);
+  // Row 4 bottom
+  block([[.00,.78],[.12,.77],[.12,1.0],[.00,1.0]],BB);
+  block([[.13,.77],[.25,.75],[.25,1.0],[.13,1.0]],BC);
+  block([[.26,.76],[.38,.74],[.38,1.0],[.26,1.0]],BA);
+  block([[.39,.77],[.51,.75],[.51,1.0],[.39,1.0]],BB);
+  block([[.52,.76],[.63,.75],[.63,1.0],[.52,1.0]],BC);
+  block([[.64,.77],[.76,.75],[.76,1.0],[.64,1.0]],BA);
+  block([[.77,.75],[.89,.76],[.89,1.0],[.77,1.0]],BB);
+  block([[.90,.76],[1.0,.77],[1.0,1.0],[.90,1.0]],BC);
+
+  // ── 3. PARKS & GREEN AREAS ────────────────────────────────────────────
+  function park(pts){
+    const d='M '+pts.map(([x,y])=>`${X(x)},${Y(y)}`).join(' L ')+' Z';
+    P(d,PARK_F,PARK_S,.8);
+    // scatter small tree dots
+    const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length;
+    const cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+    [[-.04,-.03],[.04,-.03],[0,.04],[-.05,.04],[.04,.04]].forEach(([dx,dy])=>{
+      const px=cx+dx, py=cy+dy;
+      if(px>0&&px<1&&py>0&&py<1)
+        A('circle',{cx:X(px),cy:Y(py),r:Math.min(W,H)*.013,fill:'#b0cc84',opacity:'.65'});
+    });
+  }
+  // Villa Borghese (large - between Flaminio and Parioli)
+  park([[.26,.00],[.38,.00],[.38,.18],[.33,.20],[.26,.19]]);
+  // Villa Ada (top right)
+  park([[.77,.00],[.89,.00],[.88,.19],[.82,.20],[.77,.19]]);
+  // Gianicolo (left side, mid)
+  park([[.00,.40],[.06,.39],[.06,.57],[.00,.58]]);
+  // Parco del Celio (centre, near Colosseo)
+  park([[.64,.38],[.71,.37],[.71,.54],[.64,.56]]);
+  // Villa Torlonia (right upper-mid)
+  park([[.77,.19],[.84,.18],[.84,.37],[.77,.37]]);
+  // Parco Savello / Aventino
+  park([[.39,.58],[.45,.57],[.45,.68],[.39,.68]]);
+
+  // ── 4. RIVER TEVERE ──────────────────────────────────────────────────
+  // Realistic S-curve — wider at top, narrows south of Trastevere
+  const rv=`M ${X(.090)} 0
+    C ${X(.105)} ${Y(.10)} ${X(.098)} ${Y(.20)} ${X(.088)} ${Y(.30)}
+    C ${X(.078)} ${Y(.40)} ${X(.092)} ${Y(.50)} ${X(.088)} ${Y(.60)}
+    C ${X(.084)} ${Y(.70)} ${X(.076)} ${Y(.85)} ${X(.072)} ${H}
+    L ${X(.116)} ${H}
+    C ${X(.120)} ${Y(.85)} ${X(.128)} ${Y(.70)} ${X(.132)} ${Y(.60)}
+    C ${X(.136)} ${Y(.50)} ${X(.124)} ${Y(.40)} ${X(.132)} ${Y(.30)}
+    C ${X(.140)} ${Y(.20)} ${X(.145)} ${Y(.10)} ${X(.130)} 0 Z`;
+  P(rv,WATER_F,WATER_S,1.2);
+  // river bank shading
+  const rv2=`M ${X(.090)} 0 C ${X(.105)} ${Y(.10)} ${X(.098)} ${Y(.20)} ${X(.088)} ${Y(.30)} C ${X(.078)} ${Y(.40)} ${X(.092)} ${Y(.50)} ${X(.088)} ${Y(.60)} C ${X(.084)} ${Y(.70)} ${X(.076)} ${Y(.85)} ${X(.072)} ${H}`;
+  P(rv2,'none','rgba(128,170,192,.4)',2.5,true);
+
+  // Tevere label
+  const rlx=X(.110), rly=Y(.50);
+  const rl=A('text',{'text-anchor':'middle','dominant-baseline':'middle',
+    'font-size':Math.max(9,W*.010),'font-weight':'700',
+    'font-family':'-apple-system,sans-serif',fill:'rgba(60,130,180,.65)',
+    transform:`rotate(-86,${rlx},${rly})`});
+  rl.setAttribute('x',rlx); rl.setAttribute('y',rly); rl.textContent='Tevere';
+
+  // ── 5. STREETS (drawn casing-first, then fill — 4 tiers) ─────────────
+
+  // ─── TIER 1: Motorway / major arterials (gold casing, cream fill) ───
+  // Via del Corso — gentle S-curve N→S
+  Road(`M ${X(.125)} 0 Q ${X(.128)} ${Y(.38)} ${X(.125)} ${Y(.77)} Q ${X(.122)} ${Y(.88)} ${X(.124)} ${H}`,
+       RD_MOTOR_C,RD_MOTOR_F,11,7);
+  // Lungotevere — hugs river right bank
+  Road(`M ${X(.132)} 0 C ${X(.155)} ${Y(.15)} ${X(.168)} ${Y(.32)} ${X(.160)} ${Y(.42)} C ${X(.152)} ${Y(.52)} ${X(.148)} ${Y(.67)} ${X(.140)} ${H}`,
+       RD_MOTOR_C,RD_MOTOR_F,10,6);
+  // Via Nazionale — main E-W artery, very slight bow
+  Road(`M 0 ${Y(.390)} Q ${X(.38)} ${Y(.382)} ${X(.70)} ${Y(.388)} Q ${X(.85)} ${Y(.391)} ${W} ${Y(.390)}`,
+       RD_MOTOR_C,RD_MOTOR_F,10,6);
+  // Via dei Fori Imperiali — diagonal P.Venezia → Colosseo
+  Road(`M ${X(.390)} ${Y(.392)} Q ${X(.51)} ${Y(.435)} ${X(.640)} ${Y(.390)}`,
+       RD_MOTOR_C,RD_MOTOR_F,10,6);
+  // Via Flaminia — diagonal NW from P.Popolo
+  Road(`M ${X(.125)} ${Y(.200)} Q ${X(.240)} ${Y(.105)} ${X(.390)} 0`,
+       RD_MOTOR_C,RD_MOTOR_F,9,6);
+  // Via Appia Nuova — SE diagonal from P.Venezia
+  Road(`M ${X(.390)} ${Y(.580)} Q ${X(.460)} ${Y(.720)} ${X(.500)} ${H}`,
+       RD_MOTOR_C,RD_MOTOR_F,9,5);
+  // Via Tiburtina — NE diagonal
+  Road(`M ${X(.640)} ${Y(.388)} Q ${X(.720)} ${Y(.295)} ${X(.810)} 0`,
+       RD_MOTOR_C,RD_MOTOR_F,9,5);
+  // Viale Trastevere
+  Road(`M ${X(.140)} ${Y(.580)} Q ${X(.240)} ${Y(.612)} ${X(.390)} ${Y(.580)}`,
+       RD_MOTOR_C,RD_MOTOR_F,9,5);
+  // Viale Regina Margherita — curves NE
+  Road(`M ${X(.640)} ${Y(.200)} Q ${X(.760)} ${Y(.128)} ${X(.890)} 0`,
+       RD_MOTOR_C,RD_MOTOR_F,9,5);
+  // Via Prenestina — E
+  Road(`M ${X(.640)} ${Y(.580)} Q ${X(.755)} ${Y(.572)} ${W} ${Y(.562)}`,
+       RD_MOTOR_C,RD_MOTOR_F,8,5);
+  // Via Aurelia — W from Vatican
+  Road(`M ${X(.140)} ${Y(.392)} Q ${X(.065)} ${Y(.448)} 0 ${Y(.500)}`,
+       RD_MOTOR_C,RD_MOTOR_F,8,5);
+  // Viale Mazzini / Prati
+  Road(`M ${X(.125)} ${Y(.200)} Q ${X(.075)} ${Y(.288)} 0 ${Y(.305)}`,
+       RD_MOTOR_C,RD_MOTOR_F,8,5);
+  // Via Ostiense — S from Testaccio
+  Road(`M ${X(.390)} ${Y(.580)} Q ${X(.350)} ${Y(.700)} ${X(.320)} ${H}`,
+       RD_MOTOR_C,RD_MOTOR_F,8,5);
+  // Via Nomentana — NE from Porta Pia
+  Road(`M ${X(.640)} ${Y(.200)} Q ${X(.730)} ${Y(.242)} ${X(.890)} ${Y(.285)}`,
+       RD_MOTOR_C,RD_MOTOR_F,8,5);
+
+  // ─── TIER 2: Primary roads (grey casing, white fill) ───────────────
+  const primH=[.095,.195,.285,.480,.580,.677,.775,.870];
+  const primV=[.013,.130,.260,.390,.510,.640,.770,.890];
+  primH.forEach(y=>RL(0,y,1,y,RD_PRIM_C,RD_PRIM_F,5,3));
+  primV.forEach(x=>RL(x,0,x,1,RD_PRIM_C,RD_PRIM_F,5,3));
+  // Curved primaries
+  Road(`M ${X(.390)} ${Y(.195)} Q ${X(.450)} ${Y(.255)} ${X(.510)} ${Y(.285)}`,RD_PRIM_C,RD_PRIM_F,5,3);
+  Road(`M ${X(.510)} ${Y(.390)} Q ${X(.522)} ${Y(.485)} ${X(.510)} ${Y(.580)}`,RD_PRIM_C,RD_PRIM_F,5,3);
+  Road(`M 0 ${Y(.677)} Q ${X(.185)} ${Y(.635)} ${X(.260)} ${Y(.580)}`,RD_PRIM_C,RD_PRIM_F,4,2.5);
+  Road(`M ${X(.640)} ${Y(.195)} Q ${X(.705)} ${Y(.240)} ${X(.770)} ${Y(.285)}`,RD_PRIM_C,RD_PRIM_F,4,2.5);
+
+  // ─── TIER 3: Secondary streets (white, medium) ───────────────────
+  const secH=[.05,.13,.17,.23,.33,.38,.44,.53,.58,.63,.72,.78,.83,.92,.96];
+  const secV=[.04,.08,.19,.32,.45,.57,.68,.74,.83,.94];
+  secH.forEach(y=>RS(0,y,1,y,RD_LOC,1.8));
+  secV.forEach(x=>RS(x,0,x,1,RD_LOC,1.8));
+
+  // ─── TIER 4: Capillary / tiny (faint white) ─────────────────────
+  const capH=[.025,.065,.11,.15,.21,.245,.31,.355,.415,.465,.505,.545,.595,.645,.69,.725,.80,.845,.895,.945,.975];
+  const capV=[.02,.06,.11,.17,.22,.28,.36,.41,.475,.535,.61,.66,.71,.76,.87,.91,.965];
+  capH.forEach(y=>RS(0,y,1,y,RD_TINY,1));
+  capV.forEach(x=>RS(x,0,x,1,RD_TINY,1));
+
+  // ── 6. PIAZZAS (roundabout circles at key nodes) ──────────────────
+  // Each piazza: [cx%, cy%, radius_px, name]
+  const piazzas=[
+    [.125,.200,10,'Piazza del Popolo'],
+    [.390,.392,11,'Piazza Venezia'],
+    [.640,.390, 9,'Colosseo'],
+    [.260,.580, 8,'Piazza Navona'],
+    [.640,.200, 8,'Piazza di Spagna'],
+    [.510,.580, 8,'Piazza Vittorio'],
+    [.390,.200, 7,'Piazza Barberini'],
+    [.140,.392, 8,'P.le Trastevere'],
+    [.260,.200, 6,'P. Risorgimento'],
+    [.770,.200, 7,'Piazza Bologna'],
+    [.890,.390, 7,'Piazza Re di Roma'],
+    [.140,.580, 7,'P. S. Cosimato'],
+    [.390,.580, 8,'P.le Ostiense'],
+    [.510,.195, 7,'Porta Pia'],
+    [.770,.390, 7,'P.le Amba Aradam'],
+  ];
+  piazzas.forEach(([cx,cy,r,name])=>{
+    // Outer glow
+    A('circle',{cx:X(cx),cy:Y(cy),r:r+5,fill:'rgba(240,230,200,.6)'});
+    // Road casing ring
+    A('circle',{cx:X(cx),cy:Y(cy),r:r+2,fill:'none',stroke:RD_MOTOR_C,'stroke-width':'2.5'});
+    // Road fill ring
+    A('circle',{cx:X(cx),cy:Y(cy),r:r+2,fill:'none',stroke:RD_MOTOR_F,'stroke-width':'1.5'});
+    // Central island
+    A('circle',{cx:X(cx),cy:Y(cy),r:r*.55,fill:'#ddd5c0'});
+    // Inner green dot
+    A('circle',{cx:X(cx),cy:Y(cy),r:r*.3,fill:'#b8ce90'});
+  });
+
+  // ── 7. ROAD LABELS ───────────────────────────────────────────────────
+  RLabel('Via del Corso',        .122, .500,  8.5, -90);
+  RLabel('Lungotevere',          .155, .315,  8,   -78);
+  RLabel('Via Nazionale',        .540, .382,  8,     0);
+  RLabel('Via dei Fori Imp.',    .515, .420,  7.5,   0);
+  RLabel('Via Flaminia',         .260, .092,  8,   -18);
+  RLabel('Viale Trastevere',     .265, .572,  7.5,   0);
+  RLabel('Via Tiburtina',        .725, .302,  7.5, -53);
+  RLabel('Via Prenestina',       .820, .572,  7.5,  -3);
+  RLabel('Via Appia',            .452, .700,  7.5, -70);
+  RLabel('Via Ostiense',         .352, .710,  7.5, -78);
+  RLabel('V.le R. Margherita',   .780, .128,  7.5, -14);
+  RLabel('Via Aurelia',          .060, .452,  7,   -15);
+  RLabel('Via Nomentana',        .770, .248,  7,   -12);
+  RLabel('Via Veneto',           .440, .238,  7,   -38);
+  RLabel('Viale Mazzini',        .070, .282,  7,   -52);
+
+  // ── 8. DISTRICT LABELS ───────────────────────────────────────────────
+  DLabel('PARIOLI',        .145, .095, 9.5);
+  DLabel('FLAMINIO',       .430, .095, 9.5);
+  DLabel('NOMENTANO',      .760, .095, 9.5);
+  DLabel('PRATI',          .220, .290, 9);
+  DLabel('TRASTEVERE',     .195, .490, 9);
+  DLabel('CENTRO STORICO', .500, .290, 9);
+  DLabel('ESQUILINO',      .710, .490, 9);
+  DLabel('TESTACCIO',      .380, .668, 9);
+  DLabel('PIGNETO',        .800, .668, 9);
+  DLabel('OSTIENSE',       .205, .860, 9);
+  DLabel('EUR',            .555, .860, 9);
+  DLabel('AVENTINO',       .600, .668, 8.5);
+
+  // ── 9. POI MARKERS ───────────────────────────────────────────────────
+  const pois=[
+    [.390,.392,'Piazza Venezia'],
+    [.640,.390,'Colosseo'],
+    [.125,.200,'P. del Popolo'],
+    [.640,.200,'P. di Spagna'],
+    [.260,.580,'Piazza Navona'],
+    [.510,.580,'P. Vittorio'],
+    [.390,.200,'P. Barberini'],
+  ];
+  pois.forEach(([cx,cy,name])=>{
+    A('circle',{cx:X(cx),cy:Y(cy),r:5.5,fill:POI_C,stroke:'white','stroke-width':'2'});
+    const tl=A('text',{'text-anchor':'middle','font-size':'7.5','font-weight':'700',
+      'font-family':'-apple-system,sans-serif',fill:POI_C,
+      'paint-order':'stroke',stroke:'rgba(245,240,232,.95)','stroke-width':'2.5','stroke-linejoin':'round'});
+    tl.setAttribute('x',X(cx));tl.setAttribute('y',Y(cy)-10);tl.textContent=name;
+  });
+
+  // ── 10. SCALE BAR ─────────────────────────────────────────────────────
+  const sbx=W-118, sby=H-16;
+  A('rect',{x:sbx-4,y:sby-9,width:80,height:15,rx:3,fill:'rgba(255,255,255,.88)'});
+  A('line',{x1:sbx,y1:sby,x2:sbx+70,y2:sby,stroke:'#888','stroke-width':'2'});
+  [[0,-3,0,3],[70,-3,70,3]].forEach(([dx1,dy1,dx2,dy2])=>{
+    A('line',{x1:sbx+dx1,y1:sby+dy1,x2:sbx+dx2,y2:sby+dy2,stroke:'#888','stroke-width':'1.5'});
+  });
+  const sb=A('text',{'text-anchor':'middle','dominant-baseline':'middle',
+    'font-size':'8','font-family':'-apple-system,sans-serif',fill:'#666'});
+  sb.setAttribute('x',sbx+35);sb.setAttribute('y',sby-4);sb.textContent='1 km';
+
+  // ── Route polyline ─────────────────────────────────────────────────────
+  if (showRoute && route.length > 1) {
+    const pts = route.map(b => `${bx(b)},${by(b)}`).join(' L ');
+    svg.appendChild(svgEl('path', {
+      d: `M ${pts}`, fill: 'none',
+      stroke: '#1a5c3a', 'stroke-width': '2.5',
+      'stroke-dasharray': '9 4', 'stroke-linecap': 'round',
+      'stroke-linejoin': 'round', opacity: '.82'
+    }));
+    // Direction arrows
+    for (let i = 0; i < route.length - 1; i++) {
+      const ax=bx(route[i]), ay=by(route[i]);
+      const bxx=bx(route[i+1]), bxy=by(route[i+1]);
+      const mx=(ax+bxx)/2, my=(ay+bxy)/2;
+      const ang = Math.atan2(bxy-ay, bxx-ax) * 180 / Math.PI;
+      svg.appendChild(svgEl('polygon', {
+        points: '6,0 -4,-3.5 -4,3.5',
+        transform: `translate(${mx},${my}) rotate(${ang})`,
+        fill: '#1a5c3a', opacity: '.68'
+      }));
+    }
+  }
+
+  // ── Bin markers ────────────────────────────────────────────────────────
+  bins.forEach(bin => {
+    const vis = filterMode === 'all'
+      || (filterMode === 'critical' && bin.fill >= 75)
+      || (filterMode === 'route'    && bin.onRoute);
+    if (!vis) return;
+
+    const x = bx(bin), y = by(bin);
+    const r = bin.fill >= 75 ? 14 : 11;
+    const col = fillColor(bin.fill);
+
+    const g = svgEl('g', { cursor: 'pointer' });
+
+    // Drop shadow
+    g.appendChild(svgEl('ellipse', {
+      cx: x, cy: y+r+2, rx: r*.6, ry: 3,
+      fill: 'rgba(0,0,0,.12)'
+    }));
+
+    // Route ring (dashed outer circle for route bins)
+    if (bin.onRoute && showRoute) {
+      g.appendChild(svgEl('circle', {
+        cx: x, cy: y, r: r+6,
+        fill: 'none', stroke: '#1a5c3a',
+        'stroke-width': '2', 'stroke-dasharray': '4 3', opacity: '.55'
+      }));
+    }
+
+    // Main circle
+    const circle = svgEl('circle', {
+      cx: x, cy: y, r,
+      fill: col, stroke: 'white', 'stroke-width': '2.5'
+    });
+    g.appendChild(circle);
+
+    // Fill % text
+    const label = svgEl('text', {
+      x, y: y+.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      fill: 'white', 'font-weight': 'bold',
+      'font-size': r >= 14 ? '9.5' : '8',
+      'font-family': '-apple-system,BlinkMacSystemFont,sans-serif',
+      'pointer-events': 'none'
+    });
+    label.textContent = bin.fill + '%';
+    g.appendChild(label);
+
+    // Hover interaction
+    g.addEventListener('mouseenter', ev => {
+      circle.setAttribute('stroke', '#1a5c3a');
+      circle.setAttribute('stroke-width', '3');
+      showTip(bin, ev.clientX, ev.clientY);
+    });
+    g.addEventListener('mousemove', ev => showTip(bin, ev.clientX, ev.clientY));
+    g.addEventListener('mouseleave', () => {
+      circle.setAttribute('stroke', 'white');
+      circle.setAttribute('stroke-width', '2.5');
+      document.getElementById('tooltip').style.display = 'none';
+    });
+
+    svg.appendChild(g);
+  });
+
+  // ── Vehicle marker ─────────────────────────────────────────────────────
+  if (showVehicle && route.length > 1) {
+    const [vx, vy] = vehicleCoords();
+    const vg = svgEl('g', {});
+    // glow
+    vg.appendChild(svgEl('circle', { cx:vx, cy:vy, r:18, fill:'rgba(26,92,58,.12)' }));
+    // body
+    vg.appendChild(svgEl('circle', { cx:vx, cy:vy, r:13, fill:'#1a5c3a', stroke:'white', 'stroke-width':'2.5' }));
+    const vt = svgEl('text', {
+      x: vx, y: vy+1, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      'font-size': '13', 'pointer-events': 'none'
+    });
+    vt.textContent = '🚛';
+    vg.appendChild(vt);
+    svg.appendChild(vg);
+  }
+}
+
+function vehicleCoords() {
+  const idx = Math.floor(vPos) % (route.length - 1);
+  const t   = vPos - Math.floor(vPos);
+  const a   = route[idx];
+  const b   = route[Math.min(idx + 1, route.length - 1)];
+  return [ bx(a)+(bx(b)-bx(a))*t, by(a)+(by(b)-by(a))*t ];
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TOOLTIP
+// ════════════════════════════════════════════════════════════════════════════
+function showTip(bin, cx, cy) {
+  const tip  = document.getElementById('tooltip');
+  const rect = field.getBoundingClientRect();
+  let tx = cx - rect.left + 16;
+  let ty = cy - rect.top  - 95;
+  if (tx + 170 > field.offsetWidth)  tx = cx - rect.left - 180;
+  if (ty < 0)                         ty = cy - rect.top  + 16;
+  tip.style.left    = tx + 'px';
+  tip.style.top     = ty + 'px';
+  tip.style.display = 'block';
+
+  const col = fillColor(bin.fill);
+  document.getElementById('tip-title').textContent = `Bin #${bin.id} — ${bin.cat}`;
+  document.getElementById('tip-bar').style.width      = bin.fill + '%';
+  document.getElementById('tip-bar').style.background = col;
+  const tf = document.getElementById('tip-fill');
+  tf.textContent = bin.fill + '%'; tf.style.color = col;
+  document.getElementById('tip-cat').textContent   = bin.cat;
+  document.getElementById('tip-time').textContent  = bin.time;
+  document.getElementById('tip-bags').textContent  = bin.bags + ' bags';
+  const tr = document.getElementById('tip-route');
+  tr.textContent  = bin.onRoute ? '✓ Yes — dispatched' : 'No';
+  tr.style.color  = bin.onRoute ? '#1a5c3a' : '#888';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CONTROLS
+// ════════════════════════════════════════════════════════════════════════════
+function setFilter(m, btn) {
+  filterMode = m;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  render();
+}
+function toggleRoute() {
+  showRoute = !showRoute;
+  const b = document.getElementById('routeBtn');
+  b.textContent = showRoute ? 'Route ON' : 'Route OFF';
+  b.classList.toggle('on', showRoute);
+  render();
+}
+function toggleVehicle() {
+  showVehicle = !showVehicle;
+  const b = document.getElementById('vBtn');
+  b.classList.toggle('on', showVehicle);
+  b.textContent = showVehicle ? '🚛 Vehicle ON' : '🚛 Vehicle';
+  if (showVehicle) {
+    vTimer = setInterval(() => { vPos += 0.013; if (vPos >= route.length-1) vPos = 0; render(); }, 60);
+  } else {
+    clearInterval(vTimer); render();
+  }
+}
+function showPanel(p) {
+  document.querySelectorAll('.stab').forEach(b => b.classList.remove('on'));
+  document.getElementById('ptab-' + p).classList.add('on');
+  ['route','stats','alerts'].forEach(id => {
+    document.getElementById('panel-' + id).style.display = id === p ? 'block' : 'none';
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ROUTE STEP LIST
+// ════════════════════════════════════════════════════════════════════════════
+const SC = ['#a32d2d','#a32d2d','#e24b4a','#e24b4a','#e24b4a',
+            '#ef9f27','#ef9f27','#ef9f27','#ef9f27',
+            '#639922','#639922','#639922'];
+const routePanel = document.getElementById('panel-route');
+route.forEach((b, i) => {
+  const div = document.createElement('div');
+  div.className = 'step';
+  div.innerHTML = `
+    <div class="step-num" style="background:${SC[i]}22;color:${SC[i]}">${i+1}</div>
+    <div class="step-info">
+      <div class="step-name">Bin #${b.id} — ${b.cat}</div>
+      <div class="step-meta">${b.area} · Last scan ${b.time} · ${b.bags} NFC bags</div>
+      <div class="step-bar" style="width:${b.fill}%;background:${SC[i]};opacity:.5"></div>
+    </div>
+    <div class="step-pct" style="color:${SC[i]}">${b.fill}%</div>`;
+  routePanel.appendChild(div);
+});
+
+// Update stats
+const crit = bins.filter(b => b.fill > 90).length;
+const totalBags = bins.reduce((s,b) => s + b.bags, 0).toLocaleString('it-IT');
+document.getElementById('stat-crit').textContent  = crit;
+document.getElementById('stat-bags').textContent  = totalBags;
+document.getElementById('kpi-crit').innerHTML = `<div class="kpi-dot" style="background:#c0392b"></div>${crit} critical bins`;
+
+// ════════════════════════════════════════════════════════════════════════════
+// CLOCK & INIT
+// ════════════════════════════════════════════════════════════════════════════
+function tick() {
+  document.getElementById('clk').textContent =
+    new Date().toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+tick(); setInterval(tick, 1000);
+window.addEventListener('resize', render);
+setTimeout(render, 50);
+</script>
+</body>
+</html>
